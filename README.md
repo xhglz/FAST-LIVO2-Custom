@@ -1,320 +1,281 @@
-# NEW
-```text
-激光＋视觉＋IMU → 局部里程计与局部地图（odom）
-                         ↓ 关键帧、相对运动
-RTK → 质量筛选 → 增量全局后端 → map→odom
-                         ↓
-                 全局轨迹与子地图
-```
-- 整理时间、坐标与数据接口。
-- 数据异常检测，如异常位姿、异常速度等。
-- 基于滤波的动态过滤。
-- 增量全局后端。
-- [todo] 激光靠谱就少用相机省算力；激光不行，使用相机保稳定。
-- [todo] 重新设计地图存储结构，大幅省内存。局部地图（激光几何信息 + 相机图像信息） + 长期稀疏视觉地图。
-- [todo] 子地图，用于大规模建图。
-- [todo] 加入语义，用于动态滤波和构建语义地图。
-- [todo] 加入 wheel。
+# FAST-LIVO2 ROS2 HUMBLE
+[done] 回环
+[done] 重定位
+[done] 多地图合并
+[done] 支持 HiltiSLAMChallenge M3DGR 数据运行
+[done] 轮速计
+[done] misc: 修改 equi 相机bug，大数据运行内存bug。
 
+code closed!
 
+## FAST-LIVO2: Fast, Direct LiDAR-Inertial-Visual Odometry
 
-## M3DGR
-- 测试鲁棒性
-- LVIO-RTK，没有 wheel
+Thanks to hku mars lab chunran zheng for the open source excellent work
 
-图片在各组表格下方按每行 3 张排列，点击图片可查看原图。
+### 📢 News
 
-|Sequence Name|indoor/outdoor|Features|Challenge|TEST|
-|--|--|--|--|--|
-|Outdoor01|Outdoor|Standard|None|✅|
-|Outdoor04|Outdoor|Standard|None|✅|
+- 🔓 **2025-01-23**: Code released!  
+- 🎉 **2024-10-01**: Accepted by **T-RO '24**!  
+- 🚀 **2024-07-02**: Conditionally accepted.
 
-<table>
-  <tr>
-    <td align="center"><b>Outdoor01</b><br><a href="doc/m3dgr_outdoor01.png"><img src="doc/m3dgr_outdoor01.png" width="260" alt="Outdoor01"></a></td>
-    <td align="center"><b>Outdoor04</b><br><a href="doc/m3dgr_outdoor04.png"><img src="doc/m3dgr_outdoor04.png" width="260" alt="Outdoor04"></a></td>
-  </tr>
-</table>
+### 📬 Contact
 
-|Sequence Name|indoor/outdoor|Features|Challenge|TEST|
-|--|--|--|--|--|
-|Dark01|Outdoor|Night|Visual Challenge|✅|
-|Dark02|Outdoor|Night|Visual Challenge|✅|
-|Dark03|Indoor|Dark Room|Visual Challenge|✅|
-|Dark04|Indoor|Dark Room|Visual Challenge|✅|
-|Dynamic01|Indoor|Dynamic Person|Visual Challenge|✅|
-|Dynamic02|Indoor|Dynamic Person|Visual Challenge|✅|
-|Dynamic03|Outdoor|Dynamic Person|Visual Challenge|✅|
-|Dynamic04|Outdoor|Dynamic Person|Visual Challenge|✅|
-|Occlusion01|Indoor|Full Occlusion|Visual Challenge|✅|
-|Occlusion02|Indoor|Full Occlusion|Visual Challenge|✅|
-|Varying-illu01|Indoor|Varying Illumination|Visual Challenge|✅|
-|Varying-illu02|Indoor|Varying Illumination|Visual Challenge|✅|
+If you have any questions, please feel free to contact: Chunran Zheng [zhengcr@connect.hku.hk](mailto:zhengcr@connect.hku.hk).
 
-<table>
-  <tr>
-    <td align="center"><b>Dark01</b><br><a href="doc/m3dgr_visual_Dark01.png"><img src="doc/m3dgr_visual_Dark01.png" width="260" alt="Dark01"></a></td>
-    <td align="center"><b>Dark02</b><br><a href="doc/m3dgr_visual_Dark02.png"><img src="doc/m3dgr_visual_Dark02.png" width="260" alt="Dark02"></a></td>
-    <td align="center"><b>Dark03</b><br><a href="doc/m3dgr_visual_Dark03.png"><img src="doc/m3dgr_visual_Dark03.png" width="260" alt="Dark03"></a></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Dark04</b><br><a href="doc/m3dgr_visual_Dark04.png"><img src="doc/m3dgr_visual_Dark04.png" width="260" alt="Dark04"></a></td>
-    <td align="center"><b>Dynamic01</b><br><a href="doc/m3dgr_visual_Dynamic01.png"><img src="doc/m3dgr_visual_Dynamic01.png" width="260" alt="Dynamic01"></a></td>
-    <td align="center"><b>Dynamic02</b><br><a href="doc/m3dgr_visual_Dynamic02.png"><img src="doc/m3dgr_visual_Dynamic02.png" width="260" alt="Dynamic02"></a></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Dynamic03</b><br><a href="doc/m3dgr_visual_Dynamic03.png"><img src="doc/m3dgr_visual_Dynamic03.png" width="260" alt="Dynamic03"></a></td>
-    <td align="center"><b>Dynamic04 视图 1</b><br><a href="doc/m3dgr_visual_Dynamic04_01.png"><img src="doc/m3dgr_visual_Dynamic04_01.png" width="260" alt="Dynamic04 视图 1"></a></td>
-    <td align="center"><b>Dynamic04 视图 2</b><br><a href="doc/m3dgr_visual_Dynamic04.png"><img src="doc/m3dgr_visual_Dynamic04.png" width="260" alt="Dynamic04 视图 2"></a></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Occlusion01</b><br><a href="doc/m3dgr_visual_Occlusion01.png"><img src="doc/m3dgr_visual_Occlusion01.png" width="260" alt="Occlusion01"></a></td>
-    <td align="center"><b>Occlusion02</b><br><a href="doc/m3dgr_visual_Occlusion02.png"><img src="doc/m3dgr_visual_Occlusion02.png" width="260" alt="Occlusion02"></a></td>
-    <td align="center"><b>Varying-illu01</b><br><a href="doc/m3dgr_visual_Varying-illu01.png"><img src="doc/m3dgr_visual_Varying-illu01.png" width="260" alt="Varying-illu01"></a></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Varying-illu02</b><br><a href="doc/m3dgr_visual_Varying-illu02.png"><img src="doc/m3dgr_visual_Varying-illu02.png" width="260" alt="Varying-illu02"></a></td>
-  </tr>
-</table>
+## 1. Introduction
 
-|Sequence Name|indoor/outdoor|Features|Challenge|TEST|
-|--|--|--|--|--|
-|Grass01|Outdoor|Wheel Float|Wheel Challenge|✅|
-|Grass02|Outdoor|Wheel Float|Wheel Challenge|✅|
-|Sha-turn01|Indoor|Sha-turn|Wheel Challenge|✅|
-|Sha-turn02|Indoor|Sha-turn|Wheel Challenge|✅|
-|Wheel-float01|Indoor|Wheel Float|Wheel Challenge|✅|
-|Wheel-float02|Indoor|Wheel Float|Wheel Challenge|✅|
-|Z-Rough-Road01|Outdoor|Rough Road|Wheel Challenge|✅|
-
-<table>
-  <tr>
-    <td align="center"><b>Grass01</b><br><a href="doc/m3dgr_wheel_Grass01.png"><img src="doc/m3dgr_wheel_Grass01.png" width="260" alt="Grass01"></a></td>
-    <td align="center"><b>Grass02</b><br><a href="doc/m3dgr_wheel_Grass02.png"><img src="doc/m3dgr_wheel_Grass02.png" width="260" alt="Grass02"></a></td>
-    <td align="center"><b>Sha-turn01</b><br><a href="doc/m3dgr_wheel_sha_turn01.png"><img src="doc/m3dgr_wheel_sha_turn01.png" width="260" alt="Sha-turn01"></a></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Sha-turn02</b><br><a href="doc/m3dgr_wheel_sha_turn02.png"><img src="doc/m3dgr_wheel_sha_turn02.png" width="260" alt="Sha-turn02"></a></td>
-    <td align="center"><b>Wheel-float01</b><br><a href="doc/m3dgr_wheel_wheel_float01.png"><img src="doc/m3dgr_wheel_wheel_float01.png" width="260" alt="Wheel-float01"></a></td>
-    <td align="center"><b>Wheel-float02</b><br><a href="doc/m3dgr_wheel_wheel_float02.png"><img src="doc/m3dgr_wheel_wheel_float02.png" width="260" alt="Wheel-float02"></a></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Z-Rough-Road01</b><br><a href="doc/m3dgr_wheel_Z.png"><img src="doc/m3dgr_wheel_Z.png" width="260" alt="Z-Rough-Road01"></a></td>
-  </tr>
-</table>
-
-|Sequence Name|indoor/outdoor|Features|Challenge|TEST|
-|--|--|--|--|--|
-|Corridor01|Indoor|Long Corridor|Lidar Challenge|❌|
-|Corridor02|Indoor|Long Corridor|Lidar Challenge|❌|
-|Elevator01|Indoor|Long Corridor,Elevator|Lidar Challenge|❌|
-
-**[todo] 检测 Hessian 退化，限制弱方向更新，用 IMU/VIO 保持短时连续，用结构平面和子地图提供弱先验。**       
-- Hessian 退化: 在 LIO/VIO 更新后记录最小特征值、条件数、弱方向向量
-- 退化方向保护更新: 当检测到 Long Corridor 退化时，不直接信任完整 6DoF LiDAR 更新；对弱方向做降权或冻结，只保留可信方向的修正。
-- 特征增强:提取地面、左右墙面、天花板平面，估计走廊主方向；用主方向稳定 yaw 和横向位置，但不要过度约束沿走廊位移。
-- 关键帧/子地图策略:长走廊中减少无限累积局部地图，按段构建子地图；在拐角、门口、明显结构处建立更强关键帧锚点。
-- 加入轮速计。
-
-|Sequence Name|indoor/outdoor|Features|Challenge|TEST|
-|--|--|--|--|--|
-|GNSS-denial01|outdoor|GNSS Denial|GNSS Challenge|✅|
-|GNSS-denial02|outdoor|GNSS Denial|GNSS Challenge|✅|
-
-<table>
-  <tr>
-    <td align="center"><b>GNSS-denial01</b><br><a href="doc/m3dgr_gnss_denial01.png"><img src="doc/m3dgr_gnss_denial01.png" width="260" alt="GNSS-denial01"></a></td>
-    <td align="center"><b>GNSS-denial02</b><br><a href="doc/m3dgr_gnss_denial02.png"><img src="doc/m3dgr_gnss_denial02.png" width="260" alt="GNSS-denial02"></a></td>
-  </tr>
-</table>
-
-
-
-
-# FAST-LIVO2-RTK
-
-FAST-LIVO2-RTK extends FAST-LIVO2 with RTK/GNSS-constrained global optimization for long-term LiDAR-visual mapping.
-
-**Key highlights include:**
-
-1. Fully Reproducible: Complete open-source software and hardware setup guaranteeing fully reproducible LIVO-RTK experiments.
-2. Robust Initialization Module: Built-in initialization featuring cross-correlation-based time offset estimation and hand-eye extrinsic calibration.
-3. LIV-RTK Fusion Paradigm: A simple example paradigm for fusing LIVO trajectories with RTK observations.
-
-📬 For further assistance or inquiries, please feel free to contact Chunran Zheng at [zhengcr@connect.hku.hk](mailto:zhengcr@connect.hku.hk).
+FAST-LIVO2 is an efficient and accurate LiDAR-inertial-visual fusion localization and mapping system, demonstrating significant potential for real-time 3D reconstruction and onboard robotic localization in severely degraded environments.
 
 <div align="center">
-  <img src="pics/compare.jpg" width="100%" alt="FAST-LIVO2 and FAST-LIVO2-RTK comparison in a degraded LiDAR-visual scene">
-  <br>
-  <sub>Collected in a challenging scene with degraded geometry and texture.
-<b>a2, b2, c2</b>: FAST-LIVO2 baseline. <b>a1, b1, c1</b>: results after RTK fusion.</sub>
+    <img src="pics/Framework.png" width = 100% >
 </div>
 
-## 1. Prerequisited
+### 1.1 Related video
 
-### 1.1 Ubuntu and ROS
+Our accompanying video is now available on [**Bilibili**](https://www.bilibili.com/video/BV1Ezxge7EEi) and [**YouTube**](https://youtu.be/6dF2DzgbtlY).
 
-Ubuntu 18.04~20.04. See [ROS Installation](http://wiki.ros.org/ROS/Installation).
+### 1.2 Related paper
 
-### 1.2 PCL, Eigen, and OpenCV
+[FAST-LIVO2: Fast, Direct LiDAR-Inertial-Visual Odometry](https://arxiv.org/pdf/2408.14035)  
 
-PCL>=1.8, Eigen>=3.3.4, OpenCV>=4.2.
+[FAST-LIVO: Fast and Tightly-coupled Sparse-Direct LiDAR-Inertial-Visual Odometry](https://arxiv.org/pdf/2203.00893)
 
-### 1.3 Sophus
+### 1.3 Our hard-synchronized equipment
 
-Install the non-templated/double-only version of Sophus.
+We open-source our handheld device, including CAD files, synchronization scheme, STM32 source code, wiring instructions, and sensor ROS driver. Access these resources at this repository: [**LIV_handhold**](https://github.com/xuankuzcr/LIV_handhold).
+
+### 1.4 Our associate dataset: FAST-LIVO2-Dataset
+Our associate dataset [**FAST-LIVO2-Dataset**](https://connecthkuhk-my.sharepoint.com/:f:/g/personal/zhengcr_connect_hku_hk/ErdFNQtjMxZOorYKDTtK4ugBkogXfq1OfDm90GECouuIQA?e=KngY9Z) used for evaluation is also available online. **Please note that the dataset is being uploaded gradually.**
+
+### MARS-LVIG dataset
+[**MARS-LVIG dataset**](https://mars.hku.hk/dataset.html)：A multi-sensor aerial robots SLAM dataset for LiDAR-visual-inertial-GNSS fusion
+
+## 2. Prerequisited
+
+### 2.1 Ubuntu and ROS
+
+Ubuntu 22.04.  [ROS Installation](http://wiki.ros.org/ROS/Installation).
+
+### 2.2 PCL && Eigen && OpenCV
+suggest with PCL 1.15.0, PCL 1.12 has hug in NDT
+
+PCL>=1.6, Follow [PCL Installation](https://pointclouds.org/). 
+
+Eigen>=3.3.4, Follow [Eigen Installation](https://eigen.tuxfamily.org/index.php?title=Main_Page).
+
+OpenCV>=3.2, Follow [Opencv Installation](http://opencv.org/).
+
+### 2.3 Sophus
+
+Sophus Installation for the non-templated/double-only version.
 
 ```bash
 git clone https://github.com/strasdat/Sophus.git
 cd Sophus
-git checkout a621ff
+git checkout a0fe89
 mkdir build && cd build && cmake ..
 make
 sudo make install
 ```
 
-### 1.4 Vikit
+if build fails due to `so2.cpp:32:26: error: lvalue required as left operand of assignment`, modify the code as follows:
 
-Vikit provides the camera models and math utilities required by this project. Put it in your catkin workspace source folder.
+**so2.cpp**
+```diff
+namespace Sophus
+{
 
-```bash
-cd ~/catkin_ws/src
-git clone https://github.com/xuankuzcr/rpg_vikit.git
+SO2::SO2()
+{
+-  unit_complex_.real() = 1.;
+-  unit_complex_.imag() = 0.;
++  unit_complex_.real(1.);
++  unit_complex_.imag(0.);
+}
 ```
 
-### 1.5 RTK Dependencies
+### 2.4 Vikit
 
-The RTK branch depends on the GNSS ROS message package used by the u-blox/GVINS toolchain. Put it in the same catkin workspace:
+Vikit contains camera models, some math and interpolation functions that we need. Vikit is a catkin project, therefore, download it into your catkin workspace source folder.
 
-```bash
-cd ~/catkin_ws/src
-git clone https://github.com/HKUST-Aerial-Robotics/gnss_comm.git
-```
-
-GTSAM is used for factor graph-based post-processing optimization.
+For well-known reasons, ROS2 does not have a direct global parameter server and a simple method to obtain the corresponding parameters. For details, please refer to https://discourse.ros.org/t/ros2-global-parameter-server-status/10114/11. I use a special way to get camera parameters in Vikit. While the method I've provided so far is quite simple and not perfect, it meets my needs. More contributions to improve `rpg_vikit` are hoped.
 
 ```bash
-git clone https://github.com/borglab/gtsam.git
-cd gtsam
-mkdir build && cd build
-cmake -DGTSAM_BUILD_WITH_MARCH_NATIVE=OFF -DGTSAM_USE_SYSTEM_EIGEN=ON ..
-make -j$(nproc)
-sudo make install
+# Different from the one used in fast-livo1
+cd fast_ws/src
+git clone https://github.com/Robotic-Developer-Road/rpg_vikit.git 
 ```
 
-GeographicLib is used for converting geographic coordinates to local Cartesian coordinates.
+Thanks to the following repositories for the code reference:
+
+- [uzh-rpg/rpg_vikit](https://github.com/uzh-rpg/rpg_vikit)
+- [xuankuzcr/rpg_vikit](https://github.com/xuankuzcr/rpg_vikit)
+- [uavfly/vikit](https://github.com/uavfly/vikit)
+
+### 2.5 **livox_ros_driver2**
+
+Follow [livox_ros_driver2 Installation](https://github.com/Livox-SDK/livox_ros_driver2).
+
+why not use `livox_ros_driver`? Because it is not compatible with ROS2 directly. actually i am not think there s any difference between [livox ros driver](https://github.com/Livox-SDK/livox_ros_driver.git) and [livox ros driver2](https://github.com/Livox-SDK/livox_ros_driver2.git) 's `CustomMsg`, the latter 's ros2 version is sufficient.
+
+### 2.5 **gtsam-4.1.0**
+```bash
+# Add GTSAM-PPA
+sudo add-apt-repository ppa:borglab/gtsam-release-4.1
+sudo apt install libgtsam-dev libgtsam-unstable-dev
+```
+## 3. Build
+
+Clone the repository and colcon build:
+
+```
+cd ~/fast_ws/src
+git clone https://github.com/Robotic-Developer-Road/FAST-LIVO2.git
+cd ../
+colcon build --symlink-install --continue-on-error
+colcon build --symlink-install --event-handlers console_direct+ --parallel-workers 4
+source ~/fast_ws/install/setup.bash
+```
+
+## 4. Run our examples
+
+Download our collected rosbag files via OneDrive ([**FAST-LIVO2-Dataset**](https://connecthkuhk-my.sharepoint.com/:f:/g/personal/zhengcr_connect_hku_hk/ErdFNQtjMxZOorYKDTtK4ugBkogXfq1OfDm90GECouuIQA?e=KngY9Z)). 
+
+### convert rosbag
+
+convert ROS1 rosbag to ROS2 rosbag
+```bash
+pip install rosbags
+rosbags-convert --src Retail_Street.bag --dst Retail_Street
+```
+- [gitlab rosbags](https://gitlab.com/ternaris/rosbags)
+- [pypi rosbags](https://pypi.org/project/rosbags/)
+
+### change the msg type on rosbag
+
+Such as dataset `Retail_Street.db3`, because we use `livox_ros2_driver2`'s `CustomMsg`, we need to change the msg type in the rosbag file. 
+1. use `rosbags-convert` to convert rosbag from ROS1 to ROS2.
+2. change the msg type of msg type in **metadata.yaml** as follows:
+
+**metadata.yaml**
+```diff
+rosbag2_bagfile_information:
+  compression_format: ''
+  compression_mode: ''
+  custom_data: {}
+  duration:
+    nanoseconds: 135470252209
+  files:
+  - duration:
+      nanoseconds: 135470252209
+    message_count: 30157
+    path: Retail_Street.db3
+    ..............
+    topic_metadata:
+      name: /livox/lidar
+      offered_qos_profiles: ''
+      serialization_format: cdr
+-     type: livox_ros_driver/msg/CustomMsg
++     type: livox_ros_driver2/msg/CustomMsg
+      type_description_hash: RIHS01_94041b4794f52c1d81def2989107fc898a62dacb7a39d5dbe80d4b55e538bf6d
+    ...............
+.....
+```
+
+### Run the demo
+
+Do not forget to `source` your ROS2 workspace before running the following command.
 
 ```bash
-sudo apt-get install libgeographic-dev ros-${ROS_DISTRO}-eigen-conversions
+# offline mapping
+ros2 launch fast_livo offline_mapping.launch.py use_rviz:=True
+# save map when mapping done
+ros2 service call /fast_livo/save_map fast_livo/srv/SaveMap
+# stop offline mapping (foreground)
+Ctrl+C
+# or auto-find the exact executable name and stop it
+pgrep -x fastlivo_mapping | xargs -r kill
 ```
-
-## 2. Run our examples
-
-Download the provided RTK test rosbag file: [RTK-Dataset](https://drive.google.com/drive/folders/1xun-YL78cbMtyV60uN3FQFsHkkLUWvtJ?usp=sharing).
-
-1. Launch the system and load the configuration file:
 
 ```bash
-roslaunch fast_livo HH.launch
+# start online relocalization
+export CUDA_VISIBLE_DEVICES=6 
+ros2 launch fast_livo online_reloc_{g1/hexfellow}.launch.py
+# start livo odometry to offer an init pose to reloc module,  not enable use_rivz
+ros2 launch fast_livo online_livo.launch.py
+#lsof -i :5909
+## ros2 launch rosbridge_server  rosbridge_websocket_launch.xml
+# ros2 launch fast_livo online_robot_odom.launch.py
+
+# stop online relocalization / localization (foreground)
+Ctrl+C
+# or auto-find the exact executable names and stop them
+pgrep -x online_relo | xargs -r kill
+pgrep -x fastlivo_mapping | xargs -r kill
 ```
 
-2. Play the rosbag. Once the sequence is finished, press `Enter` in the terminal running the launch file to trigger the backend optimizer.
+### Stop / kill commands
+
+#### 1. Stop foreground launch directly
+
+If mapping or localization is running in the current terminal, press:
 
 ```bash
-rosbag play HH-LVGO-01.bag
+Ctrl+C
 ```
 
-### Data Interface Contract
+#### 2. Check related ROS 2 nodes first
 
-The frontend now submits atomic keyframe and GNSS events directly to the backend.
-`/synced_cloud` is in `imu_link`, while local poses and registered clouds use `odom`.
-Original local IMU poses are retained separately from optimized global IMU poses.
-`gps/gps_en=false` disables GNSS input without enabling or changing local RTK fusion.
-RViz defaults to `odom`; no identity `map -> odom` transform is assumed.
+```bash
+ros2 node list | grep -E "laserMapping|online_relo|republish|rviz2"
+```
 
-See [the frame, time and replay contract](doc/data_contract.md) for parameter directions,
-output migration, diagnostic exports and regression-test commands.
+#### 3. Check related executables first
 
-Input, GNSS and frontend health diagnostics are available on `/diagnostics`.
-See [health diagnostics and fault injection](doc/health_diagnostics.md) for thresholds,
-noise floors, CSV metrics and replay checks. `config/health.yaml` defaults to advisory
-mode; trusted FIX and update rejection gates must be enabled explicitly.
+```bash
+pgrep -a -x fastlivo_mapping
+pgrep -a -x online_relo
+pgrep -a -x republish
+pgrep -a -x rviz2
+```
 
-An independent [iSAM2 online backend](doc/online_backend.md) is now available.
-`HH.launch` and `AGV.launch` default to `backend_mode:=online`; use
-`backend_mode:=batch` for the preserved Enter-triggered offline comparison.
-Online GNSS constraints always require trusted FIX, regardless of input advisory mode.
-The backend publishes `map -> odom`, `/odometry/global`, `/path/global` and a cached
-optimized keyframe map on `/map/global`, without feeding global corrections into
-local frontend state. A pre-existing uninitialized visual patch mean read was fixed
-in both modes; numerical regression uses a freshly generated, corrected batch baseline.
-Opt-in [geometric dynamic filtering](doc/dynamic_filter.md) now shares confidence
-gates across LIO, permanent/temporary maps, visual patches and colored keyframes.
-Enable it with `dynamic_filter:=true`; it defaults off pending real dynamic-scene
-validation. Semantic detection is not included.
+#### 4. Auto-kill by exact executable name
 
-Opt-in [localization safety and recovery](doc/localization_safety.md) adds five
-states, trusted output/map gates, bounded IMU propagation and nearby trusted-submap
-matching. Enable it with `safety:=true`; consumers must check `/localization/status`
-validity, measurement time, segment ID and timeout. Operator-confirmed stationary
-reinitialization creates a new odometry segment in online mode. This is not global
-place recognition or a safety certification; validation limits are documented.
+`pgrep -x` only matches the exact process name, so it avoids `pkill -f` style substring accidental kills.
 
-Opt-in [resource limits and regression measurements](doc/resource_regression.md)
-adds sliding map/visual history budgets, bounded queues and PCD chunks, graph
-budget fail-stop, RSS sampling and P95/P99/recovery reports. Use
-`safety:=true resources:=true` in online mode. Graph budget exhaustion invalidates
-global output; fixed-lag marginalization and permanent historical submap graphs
-are not implemented. Missing labelled scene clips are reported as SKIPPED.
+Offline mapping / online livo main executable:
 
-## 3. Appendix
-**Time Synchronization:**
+```bash
+pgrep -x fastlivo_mapping | xargs -r kill
+```
 
-The diagram illustrates the time synchronization scheme among GNSS, LiDAR, and image data.
+Online relocalization main executable:
 
-<div align="center">
-  <img src="pics/sync2.jpg" width="100%" alt="Time synchronization diagram">
-</div>
+```bash
+pgrep -x online_relo | xargs -r kill
+```
 
-**Hardware Platform:**
+Image republish process if needed:
 
-The table below summarizes the main devices used by the platform.
+```bash
+pgrep -x republish | xargs -r kill
+```
 
-<div align="center">
-  <table align="center">
-    <tr>
-      <th>Device</th>
-      <th>Image</th>
-      <th>Model Description</th>
-    </tr>
-    <tr>
-      <td align="center">LiDAR</td>
-      <td align="center"><img src="pics/LiDAR.jpg" width="180" alt="Livox Mid-360 LiDAR"></td>
-      <td align="center">Model: Livox Mid-360</td>
-    </tr>
-    <tr>
-      <td align="center">Camera</td>
-      <td align="center"><img src="pics/camera.jpg" width="180" alt="MV-CB016-10GC-S-W camera"></td>
-      <td align="center">Model: MV-CB016-10GC-S-W</td>
-    </tr>
-    <tr>
-      <td align="center">GNSS Receiver</td>
-      <td align="center"><img src="pics/ublox.jpg" width="180" alt="u-blox ZED-F9P GNSS receiver"></td>
-      <td align="center">Model: u-blox ZED-F9P</td>
-    </tr>
-    <tr>
-      <td align="center">Computing Unit</td>
-      <td align="center"><img src="pics/n100.jpg" width="180" alt="N100 mini PC"></td>
-      <td align="center">Model: N100 mini PC</td>
-    </tr>
-    <tr>
-      <td align="center">Synchronization Controller</td>
-      <td align="center"><img src="pics/stm32.jpg" width="180" alt="STM32 synchronization controller"></td>
-      <td align="center">Model: STM32</td>
-    </tr>
-  </table>
-</div>
+RViz if needed:
 
-## 4. Acknowledgements
+```bash
+pgrep -x rviz2 | xargs -r kill
+```
 
-This repository is built on top of [FAST-LIVO2](https://github.com/hku-mars/FAST-LIVO2) and uses several open-source libraries and packages, including [GTSAM](https://github.com/borglab/gtsam), [GeographicLib](https://geographiclib.sourceforge.io/), and [gnss_comm](https://github.com/HKUST-Aerial-Robotics/gnss_comm).
+#### 5. Force kill if normal exit fails
+
+```bash
+pgrep -x fastlivo_mapping | xargs -r kill -9
+pgrep -x online_relo | xargs -r kill -9
+pgrep -x republish | xargs -r kill -9
+pgrep -x rviz2 | xargs -r kill -9
+```
+
+## 5. License
+
+The source code of this package is released under the [**GPLv2**](http://www.gnu.org/licenses/) license. For commercial use, please contact me at <zhengcr@connect.hku.hk> and Prof. Fu Zhang at <fuzhang@hku.hk> to discuss an alternative license.
